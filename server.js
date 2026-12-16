@@ -80,6 +80,7 @@ CREATE INDEX IF NOT EXISTS battles_winner ON battles(winner);
 CREATE TABLE IF NOT EXISTS shouts(id INTEGER PRIMARY KEY,stream_id INTEGER,user_id INTEGER,text TEXT,coins INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS pet_log(id INTEGER PRIMARY KEY,pet INTEGER,buyer INTEGER,seller INTEGER,price INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 `);
+addCol('pw_resets','replaced','INTEGER NOT NULL DEFAULT 0');
 addCol('payouts','paypal',"TEXT DEFAULT ''");addCol('payouts','gross_usd','REAL');addCol('payouts','fee_usd','REAL');addCol('payouts','net_usd','REAL');addCol('users','terms_at','TEXT');
 addCol('dms','kind',"TEXT NOT NULL DEFAULT 'text'");addCol('dms','media','TEXT');addCol('dms','gift_k','INTEGER');
 addCol('users','verified','INTEGER NOT NULL DEFAULT 0');addCol('users','onboarded','INTEGER NOT NULL DEFAULT 1');addCol('users','interests',"TEXT DEFAULT '[]'");
@@ -347,14 +348,14 @@ const resetHtml=(name,link)=>`<div style="background:#000;padding:32px 12px;font
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
 app.post('/api/password/forgot',authLimit,async(req,res)=>{const login=req.body?.login;if(typeof login!=='string'||!login.trim()||login.length>254)return res.status(400).json({error:'Enter your email or username'});
   const u=db.prepare('SELECT * FROM users WHERE email=? OR username=?').get(login.trim(),login.trim());
-  if(u&&u.email){const t=crypto.randomBytes(32).toString('hex');db.prepare('DELETE FROM pw_resets WHERE user_id=?').run(u.id);
+  if(u&&u.email){const t=crypto.randomBytes(32).toString('hex');db.prepare('UPDATE pw_resets SET replaced=1 WHERE user_id=? AND used=0').run(u.id);
     db.prepare('INSERT INTO pw_resets(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(t),u.id,Date.now()+36e5);
     const link=`${BASE_URL}/#/reset/${t}`,nm=u.display_name||u.username;await sendMail(u.email,'Reset your Tap.in password',`Hi ${nm},\n\nTap this link to choose a new password (valid for 1 hour):\n${link}\n\nIf you didn't ask for this, ignore this email.`,resetHtml(nm,link))}
   res.json({ok:1,mail:MAIL_ON()})}); // same answer whether or not the account exists
 app.post('/api/password/reset',authLimit,async(req,res)=>{const{token,password}=req.body||{};if(typeof token!=='string'||typeof password!=='string')return res.status(400).json({error:'Invalid link'});
   if(password.length<8||password.length>72)return res.status(400).json({error:'Password must be 8-72 characters'});
-  const r=db.prepare('SELECT * FROM pw_resets WHERE token_hash=?').get(sha(token));if(!r||r.used||r.expires_at<Date.now())return res.status(400).json({error:'This reset link is invalid or expired. Ask for a new one.'});
-  const h=await bcrypt.hash(password,12);db.transaction(()=>{db.prepare('UPDATE pw_resets SET used=1 WHERE token_hash=?').run(r.token_hash);db.prepare('UPDATE users SET pass=? WHERE id=?').run(h,r.user_id)})();
+  const r=db.prepare('SELECT * FROM pw_resets WHERE token_hash=?').get(sha(token));if(!r)return res.status(400).json({error:'This reset link is invalid.'});if(r.used)return res.status(400).json({error:'This reset link was already used.'});if(r.replaced)return res.status(400).json({error:'This link was replaced by a newer reset email. Use the most recent one.'});if(r.expires_at<Date.now())return res.status(400).json({error:'This reset link has expired. Ask for a new one.'});
+  const h=await bcrypt.hash(password,12);db.transaction(()=>{db.prepare('UPDATE pw_resets SET used=1 WHERE user_id=?').run(r.user_id);db.prepare('UPDATE users SET pass=? WHERE id=?').run(h,r.user_id)})();
   killSessions(r.user_id);res.json({ok:1})});
 // ---- PayPal checkout (Orders v2): server sets price, creates and captures; credit only after a matching capture ----
 const ppCtx=()=>({COIN_PACKAGES,PREMIUM_USD,BASE_URL,onPaid:(uid,kind)=>{pushBalance(uid);if(kind==='premium')io.to('u'+uid).emit('premium',me(getUser(uid)))}});
