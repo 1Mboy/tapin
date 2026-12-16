@@ -700,4 +700,4 @@ async function prepImage(file,max=1080,q=.85){
 addEventListener("resize",()=>{if(S.route=="live")drawLive()});
 (async()=>{S.cfg=await api("/api/config").catch(()=>({}));setMe(await api("/api/me").catch(()=>null));
  const q=new URLSearchParams(location.search);if(q.has("paid")){const pd=q.get("paid");const sid=q.get("session_id");if(sid&&pd!="0")api("/api/checkout/confirm",{method:"POST",body:{session_id:sid}}).then(r=>{if(r?.me){setMe(r.me);$$("[data-coins]").forEach(e=>e.textContent=fmt(S.coins))}}).catch(()=>{});setTimeout(()=>toast(pd=="1"?"Payment received — coins arrive in a moment":pd=="premium"?"Payment received — Premium activates in a moment":"Payment cancelled"),300);history.replaceState(0,"",pd=="premium"?"/#/premium":"/#/gold")}
- if(S.me){connect();api("/api/activity").then(a=>{S.act=a.unread;badges()}).catch(()=>{});api("/api/friends").then(r=>{S.freq=r.requests.length;badges()}).catch(()=>{});render()}else gate()})();
+ if(S.me){connect();api("/api/activity").then(a=>{S.act=a.unread;badges()}).catch(()=>{});api("/api/friends").then(r=>{S.freq=r.requests.length;badges()}).catch(()=>{});render()}else render()})();
