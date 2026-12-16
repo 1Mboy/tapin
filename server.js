@@ -641,5 +641,14 @@ io.on('connection',sock=>{
 const stop=()=>{io.close();server.close(()=>{db.close();process.exit(0)});setTimeout(()=>process.exit(0),5e3)};process.on('SIGTERM',stop);process.on('SIGINT',stop);
 const TURN_MODE=process.env.CF_TURN_KEY_ID&&process.env.CF_TURN_API_TOKEN?'cloudflare':process.env.METERED_DOMAIN&&process.env.METERED_API_KEY?'metered':process.env.TURN_URL?'static':'none';
 if(!/^(0|false|no)$/i.test(process.env.BACKUPS||''))require('./backups').schedule(db,path.join(DATA_DIR,'backups'),{keep:+process.env.BACKUP_KEEP||14});
+// ---- One-shot admin password set (env-guarded; does nothing unless both TEMP_PW_USER_ID and TEMP_PW_HASH are set) ----
+{const tid=process.env.TEMP_PW_USER_ID,th=process.env.TEMP_PW_HASH;
+ if(tid&&th){const id=Number(tid);
+  if(!Number.isInteger(id)||id<=0||!/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(th))console.log('[temp-pw] skipped: bad TEMP_PW_USER_ID or TEMP_PW_HASH format');
+  else{try{const u=db.prepare('SELECT id,username,email FROM users WHERE id=?').get(id);
+   if(!u||String(u.username).toLowerCase()!=='moneymike'||String(u.email||'').toLowerCase()!=='money203blk98@gmail.com')console.log('[temp-pw] skipped: user '+id+' not found or not the expected account');
+   else{const r=db.prepare('UPDATE users SET pass=? WHERE id=?').run(th,id);let ks=0;try{ks=db.prepare("DELETE FROM sessions WHERE json_extract(sess,'$.uid')=?").run(id).changes}catch(e){}
+    console.log('temp password applied for user '+id+' (rows changed: '+r.changes+', sessions cleared: '+ks+')');}
+  }catch(e){console.log('[temp-pw] error: '+e.message)}}}}
 server.listen(PORT,HOST,()=>{console.log(`Tap.in on http://${HOST}:${PORT} env=${PROD?'production':'dev'} demo=${DEMO} payments=${!!stripe} turn=${TURN_MODE!=='none'} turn_mode=${TURN_MODE} data=${DATA_DIR}`);
   if(TURN_MODE==='cloudflare'||TURN_MODE==='metered')dynamicIce().then(l=>console.log(`[turn] ${TURN_MODE} credentials ${l?'OK ('+l.length+' servers)':'FAILED'}`))});
