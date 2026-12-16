@@ -1,7 +1,7 @@
 // Live-browse ad slot (phone). Default: rotating Tap.in house promos. If /api/config has ads:{client,slot}, shows a Google AdSense unit instead.
 (function(){
  const PROMOS=[
-  {ic:"🪙",t:"Buy coins — Apple Pay accepted",s:"200 coins from $1.99",cta:"Buy",go:()=>go("#/gold")},
+  {ic:"🪙",t:"Buy coins — Apple Pay accepted",s:"200 coins from $2.89",cta:"Buy",go:()=>go("#/gold")},
   {ic:"🎥",t:"Go Live and earn diamonds",s:"Cash out your diamonds",cta:"Go Live",go:()=>window.liveRules?liveRules():go("#/golive")},
   {ic:"🚀",t:"Get Premium",s:"VIP gifts & badge",cta:"Learn more",go:()=>go("#/premium")}];
  let idx=0,timer=null,adsLoaded=false;

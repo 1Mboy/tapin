@@ -1,12 +1,12 @@
 // ===== Config constants (edit to change branding/pricing) =====
 const APP_NAME="Tap.in";
-const DIAMONDS_PER_USD=200;          // rate: 200 diamonds = $1
-const CASHOUT_MIN_DIAMONDS=40000;    // = $200
+const DIAMONDS_PER_USD=175;          // rate: 175 diamonds = $1
+const CASHOUT_MIN_DIAMONDS=60000;    // = $342.86 at 175 per $1
 const PAYOUT_FEE_USD=1.00;           // flat fee per cash-out (diamonds deducted unchanged; streamer receives gross minus this)
 const payoutGross=d=>Math.floor(d/DIAMONDS_PER_USD*100)/100,payoutNet=d=>Math.max(0,Math.round((payoutGross(d)-PAYOUT_FEE_USD)*100)/100),usd2=n=>(+n).toFixed(2),fmtN=n=>n.toLocaleString("en-US");
-const STREAMER_SHARE=0.5;            // streamer earns diamonds = 50% of gift coin price
+const STREAMER_SHARE=0.45;           // streamer earns diamonds = 45% of gift coin price
 const giftDiamonds=c=>Math.max(1,Math.floor(c*STREAMER_SHARE));
-const COIN_PACKAGES=[{c:200,p:1.99},{c:550,p:4.99},{c:1200,p:9.99},{c:2500,p:19.99},{c:6500,p:49.99},{c:14000,p:99.99}];
+const COIN_PACKAGES=[{c:200,p:2.89},{c:550,p:7.19},{c:1200,p:14.39},{c:2500,p:28.79},{c:6500,p:71.99},{c:14000,p:143.99}];
 const GIFTS=window.TAPIN_GIFTS; // single source: /gifts.json (served as /js/gifts.js)
 const USER_LEVEL=1; // no user levels yet: everyone is level 1
 const GTABS=["Popular","Exclusive","Special","Vault"];
@@ -67,11 +67,11 @@ function morePop(ev){ev.stopPropagation();popAt(ev,`<div class="pm">
  ${isPhone()?`<a href="#/profile">👤 Profile</a><a href="#/gold">🪙 Buy Coins</a><a href="#/diamonds">💎 Diamond Rewards</a><a href="#/premium">🚀 Premium</a><hr>`:""}<a href="#/rewards">🎁 Daily rewards</a><a href="#/leaderboard">👑 Leaderboards</a><a href="#/levels">🏅 Streamer levels</a><hr>
  ${S.me?.admin?'<a href="#/admin">🛠 Admin</a>':""}<a onclick="info('support')">Support</a><a onclick="info('health')">Consumer Health Data Privacy Policy</a><a onclick="info('dns')">Do Not Sell or Share My Personal Information</a>
  <a onclick="info('privacy')">Privacy Policy</a><a onclick="info('terms')">Terms of Service</a><a onclick="info('legal')">Legal Notice</a><small>© ${APP_NAME} 2026. All rights reserved.</small></div>`)}
-const INFO={support:["Support","Need help? Email support@tap.in or use Send Feedback in Live → Streamer tools. We reply within 48 hours. Cash-outs: 200 💎 = $1, minimum "+fmtN(CASHOUT_MIN_DIAMONDS)+" 💎 ($"+CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD+"), flat $"+PAYOUT_FEE_USD.toFixed(2)+" fee per cash-out, paid by PayPal."],health:["Consumer Health Data Privacy Policy",`${APP_NAME} does not collect consumer health data.`],
+const INFO={support:["Support","Need help? Email support@tap.in or use Send Feedback in Live → Streamer tools. We reply within 48 hours. Cash-outs: "+DIAMONDS_PER_USD+" 💎 = $1, minimum "+fmtN(CASHOUT_MIN_DIAMONDS)+" 💎 ($"+usd2(CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD)+"), flat $"+PAYOUT_FEE_USD.toFixed(2)+" fee per cash-out, paid by PayPal."],health:["Consumer Health Data Privacy Policy",`${APP_NAME} does not collect consumer health data.`],
  dns:["Do Not Sell or Share My Personal Information",`${APP_NAME} does not sell or share your personal information for advertising. There are no ads on ${APP_NAME}.`],
  privacy:["Privacy Policy","We store your account, profile, messages and stream activity to run the service. Payments are processed by Stripe; we never see your card."],
  legal:["Legal Notice",`${APP_NAME} — live streaming & social. You must be 18+. Nudity or obscene behavior results in account deletion.`],
- partner:["Partner Policy","Streamers earn 50% of every gift as diamonds. 200 diamonds = $1. Cash out from "+fmtN(CASHOUT_MIN_DIAMONDS)+" diamonds ($"+CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD+"). A flat $"+PAYOUT_FEE_USD.toFixed(2)+" fee is taken from every cash-out (e.g. $"+CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD+" → you receive $"+payoutNet(CASHOUT_MIN_DIAMONDS).toFixed(2)+"). Payouts are reviewed manually and sent by PayPal."],
+ partner:["Partner Policy","Streamers earn "+Math.round(STREAMER_SHARE*100)+"% of every gift as diamonds. "+DIAMONDS_PER_USD+" diamonds = $1. Cash out from "+fmtN(CASHOUT_MIN_DIAMONDS)+" diamonds ($"+usd2(CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD)+"). A flat $"+PAYOUT_FEE_USD.toFixed(2)+" fee is taken from every cash-out (e.g. $"+usd2(CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD)+" → you receive $"+payoutNet(CASHOUT_MIN_DIAMONDS).toFixed(2)+"). Payouts are reviewed manually and sent by PayPal."],
  terms:["Terms of Service",`By using ${APP_NAME} you agree to be 18+, to follow community rules, and that virtual coins have no cash value. Streamer cash-outs carry a flat $${PAYOUT_FEE_USD.toFixed(2)} fee per request, deducted from the payout (the diamonds deducted are unchanged).`]};
 function info(k){const[t,b]=INFO[k];sheet(`<div class="shd"><b>${t}</b><button class="x" onclick="closePops()">✕</button></div><p class="pad">${b}</p>`)}
 async function actPop(ev){ev.stopPropagation();const d=popAt(ev,`<div class="act"><h3>Activity</h3><div class="muted pad">Loading…</div></div>`,"actpop");
@@ -312,7 +312,7 @@ function drawLive(){const all=S.streams,favs=all.filter(s=>s.following);const el
  <aside class="card ann"><h4>ANNOUNCEMENTS</h4><div class="anl">${annos()}</div></aside></div>`}
 const annos=()=>[["#/gold","linear-gradient(135deg,#0b3d91,#1e90ff)","NEW!","BUY WITH COINS!","Send gifts your favorite streamers love"],
  ["#/live/tools/gifters","linear-gradient(135deg,#3a2a00,#c99400 60%,#ffc83d)","WEEKLY","TOP GIFTERS","See this week's biggest supporters"],
- ["#/diamonds","linear-gradient(135deg,#001b3d,#0066cc 60%,#00c6ff)","CREATORS","CASH OUT DIAMONDS",`${fmtN(CASHOUT_MIN_DIAMONDS)} 💎 = $${CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD} · $${PAYOUT_FEE_USD} fee per cash-out`],
+ ["#/diamonds","linear-gradient(135deg,#001b3d,#0066cc 60%,#00c6ff)","CREATORS","CASH OUT DIAMONDS",`${fmtN(CASHOUT_MIN_DIAMONDS)} 💎 = $${usd2(CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD)} · $${PAYOUT_FEE_USD} fee per cash-out`],
  ["#/golive","linear-gradient(135deg,#141821,#0047ff)","APPLY","BE A FEATURED CREATOR!","Go live 3× this week to get featured"]]
  .map(([h,bg,k,t,s])=>`<a class="anb" href="${h}" style="background:${bg}"><small>${k}</small><b>${t}</b><span>${s}</span><i>LEARN MORE</i></a>`).join("");
 function fansSheet(){const t=(S.live?S.top:S.view?.top)||[];sheet(`<div class="shd"><b>🏆 Top fans</b><button class="x" onclick="closePops()">✕</button></div><div class="vsheet">${t.length?t.map((u,i)=>`<button class="vrow" data-u="${esc(u.username)}"><i class="tr t${i}">${i+1}</i>${av(u,40)}<span><b>${nm(u)}</b><small>💎 ${fmt(u.diamonds)}</small></span><i>›</i></button>`).join(""):'<p class="muted pad">No gifts yet — be the first top fan!</p>'}</div><div class="pad"><button class="btn out full" onclick="go('#/live/tools/gifters')">All-time leaderboard</button></div>`)}
@@ -653,7 +653,7 @@ function gold(){setNav("gold","Coins");S.pack=S.pack??2;V(`<div class="card stor
 async function buy(i){if(!S.cfg.payments)return toast("Payments not connected yet");try{location.href=(await api("/api/checkout",{method:"POST",body:{pack:i}})).url}catch(e){toast(e.message)}}
 async function diamonds(){setNav("diamonds","Diamond Rewards");setMe(await api("/api/me"));const d=S.diamonds,pct=Math.min(100,d/CASHOUT_MIN_DIAMONDS*100);const po=await api("/api/payouts").catch(()=>[]);
  V(`<div class="card store"><div class="sth"><h2>Diamond Rewards</h2><span class="bal dm">💎 <b data-dia>${fmt(d)}</b></span></div>
- <div class="pad"><p>Worth <b class="gold">$${(d/DIAMONDS_PER_USD).toFixed(2)}</b> · ${DIAMONDS_PER_USD} 💎 = $1 · Cash out at ${fmt(CASHOUT_MIN_DIAMONDS)} 💎 ($${CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD})</p>
+ <div class="pad"><p>Worth <b class="gold">$${(d/DIAMONDS_PER_USD).toFixed(2)}</b> · ${DIAMONDS_PER_USD} 💎 = $1 · Cash out at ${fmt(CASHOUT_MIN_DIAMONDS)} 💎 ($${usd2(CASHOUT_MIN_DIAMONDS/DIAMONDS_PER_USD)})</p>
  <div class="bar green"><i style="width:${pct}%"></i></div><small class="muted">${d>=CASHOUT_MIN_DIAMONDS?"You can cash out now!":fmt(CASHOUT_MIN_DIAMONDS-d)+" more 💎 to cash out"}</small>
  <div class="srow fee"><span>Cash-out value<small>${fmt(d)} 💎</small></span><b>$${usd2(payoutGross(d))}</b></div><div class="srow fee"><span>Fee <small>flat, per cash-out</small></span><b>−$${usd2(PAYOUT_FEE_USD)}</b></div><div class="srow fee"><span><b>You receive</b><small>by PayPal</small></span><b class="gold">$${usd2(payoutNet(d))}</b></div>
  <p class="muted" data-fee>Fee $${usd2(PAYOUT_FEE_USD)} · You receive $${usd2(payoutNet(d))}</p>
